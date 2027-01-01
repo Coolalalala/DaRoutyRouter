@@ -1,13 +1,25 @@
+# Disclosure
+
+This project is written by an AI
+
+This section however is written by a guy (coolaa), i didnt expect my harness to just spit out the project i didnt meant for them to do this.
+
+Currently the code is high concentration of AI work.
+
+In the near future this repo will be managed by me and i'll hopefully review all the code so they all work.
+
+Do not expect anything to make sense in the current version!!
+
 # DaRoutyRouter
 
 An OpenAI-compatible **agent router** written in Rust. One agent lives in the
 router; every app that calls it is a *tool* the agent uses (person ↔ phone).
 
-```
+```text
 caller A ─┐
 caller B ─┼─► POST /v1/chat/completions ─► Router ─┬─► memory  (engramai, {agent}.db)
-caller C ─┘                               │         ├─► decision model (importance/emotion/smartness)
-                                          │         └─► provider (local/cloud, tiered by smartness)
+caller C ─┘                               │        ├─► decision model (importance/emotion/smartness)
+                                          │        └─► provider (local/cloud, tiered by smartness)
                                           └────────────► call log → dashboard
 ```
 
