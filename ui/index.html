@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DaRoutyRouter</title>
+<style>
+  :root {
+    --bg: #0e1116; --panel: #161b22; --border: #272e38; --text: #d8dee9;
+    --muted: #8b949e; --accent: #58a6ff; --ok: #3fb950; --warn: #d29922; --err: #f85149;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--text); font-size: 14px; }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px;
+           background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  header .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  header .dot.on { background: var(--ok); }
+  header .spacer { flex: 1; }
+  nav { display: flex; gap: 4px; }
+  nav button { background: none; border: 1px solid transparent; color: var(--muted);
+               padding: 6px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  nav button:hover { color: var(--text); }
+  nav button.active { color: var(--text); background: #21262d; border-color: var(--border); }
+  main { padding: 20px; max-width: 1200px; margin: 0 auto; }
+  section { display: none; }
+  section.active { display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase;
+             letter-spacing: .08em; color: var(--muted); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; }
+  tr:hover td { background: #1b212a; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px;
+         background: #21262d; border: 1px solid var(--border); color: var(--muted); }
+  .tag.ok { color: var(--ok); border-color: #1f4429; background: #12261a; }
+  .tag.warn { color: var(--warn); border-color: #3d2f10; background: #261e0d; }
+  .snippet { max-width: 460px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  textarea { width: 100%; min-height: 420px; background: #0b0f14; color: var(--text);
+             border: 1px solid var(--border); border-radius: 8px; padding: 12px;
+             font-family: var(--mono); font-size: 12px; line-height: 1.5; resize: vertical; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  button.primary { background: #238636; border: 1px solid #2ea043; color: #fff;
+                   padding: 7px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  button.primary:hover { background: #2ea043; }
+  button.ghost { background: #21262d; border: 1px solid var(--border); color: var(--text);
+                 padding: 7px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+  button.ghost:hover { background: #30363d; }
+  select, input[type=text] { background: #0b0f14; color: var(--text); border: 1px solid var(--border);
+                             border-radius: 6px; padding: 7px 10px; font-size: 13px; }
+  input[type=text] { min-width: 280px; }
+  .status { font-size: 12px; color: var(--muted); }
+  .empty { color: var(--muted); text-align: center; padding: 40px; font-size: 13px; }
+  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 16px; font-size: 13px; }
+  .kv dt { color: var(--muted); }
+  .kv dd { margin: 0; font-family: var(--mono); font-size: 12px; }
+  .stat { display: flex; gap: 24px; flex-wrap: wrap; }
+  .stat div { min-width: 90px; }
+  .stat b { display: block; font-size: 20px; font-weight: 600; }
+  .stat span { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="health-dot"></span>
+  <h1>DaRoutyRouter</h1>
+  <nav>
+    <button data-tab="dash" class="active">Dashboard</button>
+    <button data-tab="logs">Call Logs</button>
+    <button data-tab="memory">Memory</button>
+    <button data-tab="agents">Agents</button>
+    <button data-tab="config">Config</button>
+  </nav>
+  <span class="spacer"></span>
+  <span class="status" id="status"></span>
+</header>
+
+<main>
+  <!-- Dashboard -->
+  <section id="dash" class="active">
+    <div class="grid">
+      <div class="card">
+        <h2>Endpoint</h2>
+        <div class="mono">POST /v1/chat/completions</div>
+        <div class="row" style="margin-top:12px">
+          <span class="tag ok">OpenAI compatible</span>
+          <span class="tag">memory: engram</span>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Agents</h2>
+        <div class="mono" id="agent-count">—</div>
+        <div class="status" id="agent-list" style="margin-top:6px"></div>
+      </div>
+      <div class="card">
+        <h2>Recent Calls</h2>
+        <div class="mono" id="recent-calls">—</div>
+      </div>
+      <div class="card">
+        <h2>Model Profiles</h2>
+        <div class="mono" id="models">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Logs -->
+  <section id="logs">
+    <div class="row">
+      <button class="ghost" onclick="loadLogs()">Refresh</button>
+      <span class="status" id="logs-status"></span>
+    </div>
+    <div class="card" style="padding:0; overflow:hidden">
+      <table>
+        <thead><tr>
+          <th>Time</th><th>Agent</th><th>Provider</th><th>Imp</th><th>Smart</th>
+          <th>Mems</th><th>Tokens</th><th>Latency</th><th>Response</th>
+        </tr></thead>
+        <tbody id="logs-body"><tr><td colspan="9" class="empty">No calls yet</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Memory -->
+  <section id="memory">
+    <div class="row">
+      <select id="mem-agent"></select>
+      <input type="text" id="mem-query" placeholder="semantic search… (empty = recent)" />
+      <button class="primary" onclick="loadMemory()">Load</button>
+      <span class="status" id="mem-status"></span>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <h2>engram stats</h2>
+      <div class="stat" id="mem-stats"><span class="status">—</span></div>
+      <div class="status mono" id="mem-layers" style="margin-top:10px"></div>
+    </div>
+    <div class="card" style="padding:0; overflow:hidden">
+      <table>
+        <thead><tr>
+          <th>ID</th><th>Type</th><th>Imp</th><th>Conf</th><th>Content</th>
+        </tr></thead>
+        <tbody id="mem-body"><tr><td colspan="5" class="empty">No memories yet</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Agents -->
+  <section id="agents">
+    <div class="row">
+      <select id="agent-select"></select>
+      <button class="ghost" onclick="loadAgent()">Load</button>
+      <button class="primary" onclick="saveAgent()">Save</button>
+      <span class="status" id="agent-status"></span>
+    </div>
+    <div class="card">
+      <textarea id="agent-toml" spellcheck="false" placeholder="Select an agent to edit its TOML config"></textarea>
+    </div>
+  </section>
+
+  <!-- Config -->
+  <section id="config">
+    <div class="card">
+      <h2>Global config (read-only)</h2>
+      <pre class="mono" id="global-config" style="white-space:pre-wrap">—</pre>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>What lives where</h2>
+      <dl class="kv">
+        <dt>./config.toml</dt><dd>program settings, model profiles, default agent</dd>
+        <dt>./data/config/{agent}.toml</dt><dd>providers, smartness, [memory], [decision], persona</dd>
+        <dt>./data/{agent}.db</dt><dd>memory store — owned by engramai, not by this program</dd>
+        <dt>./data/logs/calls.jsonl</dt><dd>append-only call log</dd>
+      </dl>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+
+document.querySelectorAll("nav button").forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll("nav button").forEach((x) => x.classList.remove("active"));
+    document.querySelectorAll("section").forEach((x) => x.classList.remove("active"));
+    b.classList.add("active");
+    document.getElementById(b.dataset.tab).classList.add("active");
+    if (b.dataset.tab === "logs") loadLogs();
+    if (b.dataset.tab === "memory") loadMemory();
+    if (b.dataset.tab === "config") loadConfig();
+  };
+});
+
+async function j(url, opts) {
+  const r = await fetch(url, opts);
+  const text = await r.text();
+  if (!r.ok) throw new Error(text || r.status);
+  try { return JSON.parse(text); } catch { return {}; }
+}
+
+async function health() {
+  try {
+    await j("/api/health");
+    $("#health-dot").classList.add("on");
+    $("#status").textContent = "online";
+  } catch {
+    $("#health-dot").classList.remove("on");
+    $("#status").textContent = "offline";
+  }
+}
+
+async function loadAgents() {
+  const d = await j("/api/agents");
+  const list = d.agents || [];
+  $("#agent-count").textContent = list.length + " configured";
+  $("#agent-list").textContent = list.join(", ") || "none";
+  const opts = list.map((a) => `<option>${a}</option>`).join("");
+  $("#agent-select").innerHTML = opts;
+  $("#mem-agent").innerHTML = opts;
+}
+
+async function loadAgent() {
+  const id = $("#agent-select").value;
+  if (!id) return;
+  try {
+    const d = await j(`/api/agents/${id}`);
+    $("#agent-toml").value = d.toml || "";
+    $("#agent-status").textContent = "loaded " + id;
+  } catch (e) { $("#agent-status").textContent = "error: " + e.message; }
+}
+
+async function saveAgent() {
+  const id = $("#agent-select").value;
+  if (!id) return;
+  try {
+    await j(`/api/agents/${id}`, { method: "PUT", body: $("#agent-toml").value });
+    $("#agent-status").textContent = "saved " + id;
+  } catch (e) { $("#agent-status").textContent = "error: " + e.message; }
+}
+
+async function loadLogs() {
+  try {
+    const d = await j("/api/logs?limit=100");
+    const body = $("#logs-body");
+    const entries = d.entries || [];
+    if (!entries.length) {
+      body.innerHTML = '<tr><td colspan="9" class="empty">No calls yet</td></tr>';
+      $("#logs-status").textContent = "";
+      return;
+    }
+    body.innerHTML = entries.map((e) => `
+      <tr>
+        <td class="mono">${new Date(e.created_at * 1000).toLocaleTimeString()}</td>
+        <td>${e.agent_id}</td>
+        <td><span class="tag">${e.provider}</span>${e.fallback_used ? ' <span class="tag warn">fb</span>' : ''}</td>
+        <td>${e.importance}</td>
+        <td>${e.smartness}</td>
+        <td>${e.memories_injected ?? 0}</td>
+        <td class="mono">${(e.prompt_tokens ?? 0) + "/" + (e.completion_tokens ?? 0)}</td>
+        <td class="mono">${e.latency_ms ?? 0}ms</td>
+        <td class="snippet mono" title="${(e.response_snippet || "").replace(/"/g, "&quot;")}">${e.response_snippet || ""}</td>
+      </tr>`).join("");
+    $("#logs-status").textContent = entries.length + " entries";
+    $("#recent-calls").textContent = entries.length + " logged";
+  } catch (e) { $("#logs-status").textContent = "error: " + e.message; }
+}
+
+async function loadMemory() {
+  const id = $("#mem-agent").value;
+  if (!id) { $("#mem-status").textContent = "no agent selected"; return; }
+  const q = $("#mem-query").value.trim();
+  const url = `/api/agents/${id}/memory?limit=50` + (q ? `&q=${encodeURIComponent(q)}` : "");
+  try {
+    const d = await j(url);
+    const s = d.stats || {};
+    const total = s.total_memories ?? 0;
+    const pinned = s.pinned ?? 0;
+    const layers = Object.entries(s.by_layer || {})
+      .map(([k, v]) => `${k}: ${v.count}`).join("  ·  ");
+    const types = Object.entries(s.by_type || {})
+      .map(([k, v]) => `${k}: ${v.count}`).join("  ·  ");
+    $("#mem-stats").innerHTML = `
+      <div><b>${total}</b><span>memories</span></div>
+      <div><b>${pinned}</b><span>pinned</span></div>
+      <div><b>${Object.keys(s.by_type || {}).length}</b><span>types</span></div>`;
+    $("#mem-layers").textContent = [layers, types].filter(Boolean).join("   |   ") || "no layer data";
+
+    const entries = d.entries || [];
+    const body = $("#mem-body");
+    body.innerHTML = entries.length
+      ? entries.map((e) => `
+        <tr>
+          <td class="mono">${(e.id || "").slice(0, 10)}</td>
+          <td><span class="tag">${e.memory_type || "?"}</span></td>
+          <td>${e.importance ?? "?"}</td>
+          <td class="mono">${(e.confidence ?? 0).toFixed(2)}</td>
+          <td class="mono">${(e.content || "").replace(/</g, "&lt;")}</td>
+        </tr>`).join("")
+      : '<tr><td colspan="5" class="empty">No memories yet</td></tr>';
+    $("#mem-status").textContent = `${entries.length} shown${q ? " (search)" : ""}`;
+  } catch (e) { $("#mem-status").textContent = "error: " + e.message; }
+}
+
+async function loadConfig() {
+  try {
+    const d = await j("/api/config");
+    $("#global-config").textContent = JSON.stringify(d, null, 2);
+    const models = Object.keys(d.model_profiles || {});
+    $("#models").textContent = models.length ? models.join(", ") : "none (default agent only)";
+  } catch (e) { $("#global-config").textContent = "error: " + e.message; }
+}
+
+health();
+loadAgents().then(() => loadMemory()).catch(() => {});
+loadLogs().catch(() => {});
+loadConfig().catch(() => {});
+setInterval(health, 15000);
+</script>
+</body>
+</html>

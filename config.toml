@@ -1,0 +1,36 @@
+# DaRoutyRouter — global (program-level) config.
+# Per-agent configs live in ./data/config/{agent}.toml
+
+server_host = "127.0.0.1"
+server_port = 8000
+
+# UI theme: "system" | "dark" | "light"
+ui_theme = "system"
+
+# Agent used when the request's `model` doesn't match any model profile.
+default_agent = "agent"
+
+[routing_defaults]
+fallback_enabled = true
+max_fallbacks = 2
+
+# ---------------------------------------------------------------------------
+# Model profiles
+# ---------------------------------------------------------------------------
+# A caller sends `"model": "<profile-name>"` and the router routes it to the
+# profile's agent. This is how "different versions of the same agent" work:
+#   - `agent`        -> default text model
+#   - `agent-vision` -> multimodal profile (smartness override)
+#   - `agent-fast`   -> cheap/fast profile (low smartness override)
+#
+# [model_profiles.agent]
+# agent = "agent"
+#
+# [model_profiles.agent-fast]
+# agent = "agent"
+# smartness_override = 3
+#
+# [model_profiles.agent-vision]
+# agent = "agent"
+# smartness_override = 8
+# provider = "vision-provider"

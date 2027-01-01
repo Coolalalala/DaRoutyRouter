@@ -1,0 +1,65 @@
+[package]
+name = "daroutyrouter"
+version = "0.1.0"
+edition = "2021"
+description = "DaRoutyRouter — OpenAI-compatible agent router with memory, decision modeling, and a web GUI"
+
+[workspace]
+
+[dependencies]
+# Async runtime
+tokio = { version = "1", features = ["full"] }
+
+# HTTP server
+axum = "0.7"
+tower-http = { version = "0.5", features = ["trace", "cors", "compression-gzip", "fs"] }
+
+# Serialization
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+
+# HTTP client for calling providers (OpenAI-compatible)
+reqwest = { version = "0.11", features = ["json"] }
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
+
+# Utilities
+uuid = { version = "1", features = ["v4"] }
+chrono = { version = "0.4", features = ["serde"] }
+
+# Memory: the external engram library owns storage, recall and consolidation.
+# DaRoutyRouter only adapts its vocabulary (see src/memory.rs).
+engramai = "0.2.3"
+
+# Async trait objects
+async-trait = "0.1"
+
+# CLI
+clap = { version = "4", features = ["derive"] }
+
+# Errors
+thiserror = "1"
+anyhow = "1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[[bin]]
+name = "daroutyrouter"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+
+# The bundled SQLite C source fails to compile with MSVC debug info (-Z7) on
+# some toolchains ("cannot execute c1.dll: failed to get command line into
+# debug records"). Disable debug info; Rust-side debugging is unaffected.
+[profile.dev]
+debug = 0
+
+[profile.dev.package."*"]
+debug = false

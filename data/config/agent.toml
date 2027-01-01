@@ -1,0 +1,90 @@
+# Per-agent config for `agent`.
+# File: ./data/config/agent.toml
+
+name = "agent"
+
+# ---------------------------------------------------------------------------
+# MEMORY
+# ---------------------------------------------------------------------------
+# Storage, hybrid recall (FTS + embeddings + ACT-R), consolidation, forgetting
+# and synthesis are all owned by the external `engramai` crate. This section
+# only configures it — DaRoutyRouter never creates its own memory schema.
+[memory]
+db = "agent.db"                    # file under ./data/
+chat_namespace = "chat_msg"        # where conversation turns go
+insight_namespace = "insight"      # where synthesized memories go
+recall_limit = 5                   # memories injected per call
+min_confidence = 0.0               # 0.0 = keep everything engram returns
+preset = "chatbot"                 # chatbot | task_agent | personal_assistant | researcher
+
+# Hybrid recall weights (should sum to ~1.0)
+fts_weight = 0.15
+embedding_weight = 0.60
+actr_weight = 0.25
+
+[memory.embedding]
+provider = "ollama"                       # ollama | openai
+model = "mxbai-embed-large:latest"
+host = "http://localhost:11434"
+dimensions = 1024
+
+# ---------------------------------------------------------------------------
+# PERSONA
+# ---------------------------------------------------------------------------
+core_memories = [
+  "You are a persistent agent. You live in the router, not in any single app.",
+  "Callers are tools you use — like a person using a phone. You remember across all of them.",
+  "Never claim to have forgotten something you have a memory of.",
+]
+
+# Default smartness tier this agent targets (1-10).
+smartness = 5
+
+# ---------------------------------------------------------------------------
+# DECISION MODEL
+# ---------------------------------------------------------------------------
+[decision]
+model = "heuristic"          # "heuristic" (free) | "llm" (one cheap call)
+memory_write_threshold = 6   # only synthesize a memory when importance >= this
+emotion_baseline = 0         # -7..=7
+timeout_ms = 800             # hard budget for the llm decision call
+
+# For model = "llm", uncomment and point at a fast local model:
+# llm_provider = "local-small"
+# llm_model = "hf.co/TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF:Q8_0"
+
+# ---------------------------------------------------------------------------
+# PROVIDERS — OpenAI-compatible endpoints
+#
+#   name   = logical name (logs, fallback ordering)
+#   model  = real upstream model id (must exist at that endpoint)
+#   smartness = 1..10 tier; router picks the SMALLEST tier >= required
+#
+# Defaults assume a local Ollama instance. Run `ollama list` and use one of
+# those ids as `model`. Cloud providers stay disabled until you add a key.
+# ---------------------------------------------------------------------------
+
+[[providers]]
+name = "local-small"
+model = "hf.co/TheBloke/TinyLlama-1.1B-Chat-v1.0-GGUF:Q8_0"
+base_url = "http://127.0.0.1:11434"
+smartness = 4
+enabled = true
+fallback = true
+
+[[providers]]
+name = "local-mid"
+model = "hf.co/RootMonsteR/Qwen3-14B-Abliterated-GGUF:Q4_K_M"
+base_url = "http://127.0.0.1:11434"
+smartness = 6
+enabled = true
+fallback = true
+
+[[providers]]
+name = "cloud-big"
+model = "gpt-4o"
+base_url = "https://api.openai.com"
+api_key = "env:OPENAI_API_KEY"
+smartness = 9
+enabled = false          # flip to true once OPENAI_API_KEY is set
+fallback = false
